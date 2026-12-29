@@ -167,7 +167,7 @@ html,body{height:100%;overflow:hidden}.top{height:62px;position:relative;gap:14p
 <script>
 (()=>{
 const $=s=>document.querySelector(s), canvas=$('#canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),hist=$('#histogram'),hctx=hist.getContext('2d');
-let original=null,sourceName='photo',baseCanvas=document.createElement('canvas'),baseCtx=baseCanvas.getContext('2d'),state={},undoStack=[],redoStack=[],busy=false,compare=false,flip=false,rotation=0,zoom=0;
+let original=null,sourceName='photo',baseCanvas=document.createElement('canvas'),baseCtx=baseCanvas.getContext('2d'),state={},undoStack=[],redoStack=[],busy=false,renderQueued=false,compare=false,flip=false,rotation=0,zoom=0;
 const defaults={exposure:0,brightness:0,contrast:0,highlights:0,shadows:0,whites:0,blacks:0,temperature:0,tint:0,saturation:0,vibrance:0,hue:0,fade:0,grain:0,vignette:0,sharpness:0,shadowHue:210,shadowSat:0,midHue:35,midSat:0,highHue:45,highSat:0,redBalance:0,greenBalance:0,blueBalance:0,clarity:0,dehaze:0,curveShadows:0,curveMid:0,curveHighlights:0,hueRed:0,satRed:0,lumRed:0,hueOrange:0,satOrange:0,lumOrange:0,hueYellow:0,satYellow:0,lumYellow:0,hueGreen:0,satGreen:0,lumGreen:0,hueAqua:0,satAqua:0,lumAqua:0,hueBlue:0,satBlue:0,lumBlue:0,huePurple:0,satPurple:0,lumPurple:0,hueMagenta:0,satMagenta:0,lumMagenta:0};
 state={...defaults};
 const configs={
@@ -231,18 +231,37 @@ function gradePixel(r,g,b,x,y,w,h){
  let f=s.fade/100;r=r*(1-f)+f*35;g=g*(1-f)+f*32;b=b*(1-f)+f*28;
  return [clamp(r),clamp(g),clamp(b)]
 }
-function render(){if(!original||busy)return;busy=true;requestAnimationFrame(()=>{try{
- let w=baseCanvas.width,h=baseCanvas.height;canvas.width=w;canvas.height=h;
- let src=baseCtx.getImageData(0,0,w,h),out=ctx.createImageData(w,h),d=src.data,o=out.data;
- let sampleStep=Math.max(1,Math.floor(Math.sqrt(w*h/1800000)));
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=(y*w+x)*4,[r,g,b]=gradePixel(d[i],d[i+1],d[i+2],x,y,w,h);o[i]=r;o[i+1]=g;o[i+2]=b;o[i+3]=d[i+3]}
- // Vignette and subtle grain
- if(state.vignette||state.grain){let v=state.vignette/100,grain=state.grain/100;for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=(y*w+x)*4,nx=(x-w/2)/(w/2),ny=(y-h/2)/(h/2),dist=nx*nx+ny*ny,fac=1-v*Math.max(0,dist-.12)*.72,noise=(Math.random()-.5)*grain*38;o[i]=clamp(o[i]*fac+noise);o[i+1]=clamp(o[i+1]*fac+noise);o[i+2]=clamp(o[i+2]*fac+noise)}}
- ctx.putImageData(out,0,0);
- if(state.sharpness>0)applySharpen(state.sharpness/100);
- if(compare){ctx.clearRect(0,0,w,h);ctx.drawImage(baseCanvas,0,0);$('#stageLabel').textContent='BEFORE • ORIGINAL'}else $('#stageLabel').textContent='CLORS • LIVE PREVIEW';
- drawHistogram(out);$('#status').textContent=`Rendered ${w} × ${h} • Local processing`;
- }catch(err){console.error(err);toast('This image is too large for available memory')}finally{busy=false}})}
+function render(){
+ if(!original)return;
+ // Coalesce rapid slider movements into one frame and grade a small preview buffer.
+ if(renderQueued)return;
+ renderQueued=true;
+ requestAnimationFrame(()=>{
+  renderQueued=false;
+  try{
+   const maxEdge=850,scale=Math.min(1,maxEdge/Math.max(baseCanvas.width,baseCanvas.height));
+   const w=Math.max(1,Math.round(baseCanvas.width*scale)),h=Math.max(1,Math.round(baseCanvas.height*scale));
+   const preview=document.createElement('canvas');preview.width=w;preview.height=h;
+   const pctx=preview.getContext('2d',{willReadFrequently:true});pctx.drawImage(baseCanvas,0,0,w,h);
+   const src=pctx.getImageData(0,0,w,h),out=pctx.createImageData(w,h),d=src.data,o=out.data;
+   for(let i=0;i<d.length;i+=4){const [r,g,b]=gradePixel(d[i],d[i+1],d[i+2],(i/4)%w,Math.floor(i/4/w),w,h);o[i]=r;o[i+1]=g;o[i+2]=b;o[i+3]=d[i+3]}
+   if(state.vignette||state.grain){const v=state.vignette/100,grain=state.grain/100;for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=(y*w+x)*4,nx=(x-w/2)/(w/2),ny=(y-h/2)/(h/2),dist=nx*nx+ny*ny,fac=1-v*Math.max(0,dist-.12)*.72,noise=(Math.random()-.5)*grain*38;o[i]=clamp(o[i]*fac+noise);o[i+1]=clamp(o[i+1]*fac+noise);o[i+2]=clamp(o[i+2]*fac+noise)}}
+   canvas.width=w;canvas.height=h;ctx.putImageData(out,0,0);
+   if(state.sharpness>0)applySharpen(state.sharpness/100);
+   if(compare){ctx.clearRect(0,0,w,h);ctx.drawImage(baseCanvas,0,0,w,h);$('#stageLabel').textContent='BEFORE • ORIGINAL'}else $('#stageLabel').textContent='CLORS • LIVE PREVIEW';
+   drawHistogram(out);$('#status').textContent=`Live preview • ${w} × ${h} • Full quality on export`;
+  }catch(err){console.error(err);toast('Preview error — try a smaller image')}
+ });
+}
+function renderFullResolution(){
+ const w=baseCanvas.width,h=baseCanvas.height,t=document.createElement('canvas');t.width=w;t.height=h;
+ const c=t.getContext('2d',{willReadFrequently:true}),srcCanvas=baseCanvas;
+ const srcCtx=document.createElement('canvas');srcCtx.width=w;srcCtx.height=h;const sc=srcCtx.getContext('2d',{willReadFrequently:true});sc.drawImage(srcCanvas,0,0);
+ const src=sc.getImageData(0,0,w,h),out=sc.createImageData(w,h),d=src.data,o=out.data;
+ for(let i=0;i<d.length;i+=4){const [r,g,b]=gradePixel(d[i],d[i+1],d[i+2],(i/4)%w,Math.floor(i/4/w),w,h);o[i]=r;o[i+1]=g;o[i+2]=b;o[i+3]=d[i+3]}
+ if(state.vignette||state.grain){const v=state.vignette/100,grain=state.grain/100;for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=(y*w+x)*4,nx=(x-w/2)/(w/2),ny=(y-h/2)/(h/2),dist=nx*nx+ny*ny,fac=1-v*Math.max(0,dist-.12)*.72,noise=(Math.random()-.5)*grain*38;o[i]=clamp(o[i]*fac+noise);o[i+1]=clamp(o[i+1]*fac+noise);o[i+2]=clamp(o[i+2]*fac+noise)}}
+ c.putImageData(out,0,0);if(state.sharpness>0&&w*h<=3500000){let old=canvas;canvas=t;applySharpen(state.sharpness/100);canvas=old}return t;
+}
 function applySharpen(amount){let w=canvas.width,h=canvas.height;if(w*h>3500000)return;let im=ctx.getImageData(0,0,w,h),d=im.data,copy=new Uint8ClampedArray(d);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){let i=(y*w+x)*4;for(let c=0;c<3;c++){let v=copy[i+c]* (1+amount*1.4)-(copy[i-4+c]+copy[i+4+c]+copy[i-w*4+c]+copy[i+w*4+c])*amount*.35;d[i+c]=clamp(v)}}ctx.putImageData(im,0,0)}
 function drawHistogram(im){let bins=[new Array(256).fill(0),new Array(256).fill(0),new Array(256).fill(0)];let d=im.data;for(let i=0;i<d.length;i+=16){bins[0][d[i]]++;bins[1][d[i+1]]++;bins[2][d[i+2]]++}let max=Math.max(...bins.flat(),1);hctx.clearRect(0,0,270,75);[['#ff6d78',0],['#68db9c',1],['#6b9cff',2]].forEach(([color,k])=>{hctx.beginPath();hctx.strokeStyle=color;hctx.globalAlpha=.75;for(let x=0;x<256;x++){let y=74-bins[k][x]/max*68;x===0?hctx.moveTo(x, y):hctx.lineTo(x,y)}hctx.stroke()});hctx.globalAlpha=1}
 const presets={
@@ -275,7 +294,7 @@ $('#zoomIn').onclick=()=>zoomBy(.1);$('#zoomOut').onclick=()=>zoomBy(-.1);
 $('#exportBtn').onclick=()=>{if(!original)return toast('Upload a photo first');$('#exportModal').style.display='grid'};
 $('#cancelExport').onclick=()=>$('#exportModal').style.display='none';
 $('#quality').oninput=e=>$('#qualityText').textContent=e.target.value+'%';
-$('#downloadBtn').onclick=()=>{let mime=$('#format').value,q=+$('#quality').value/100;canvas.toBlob(blob=>{if(!blob)return toast('Export failed');let a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=sourceName+'-ClorS.'+(mime==='image/jpeg'?'jpg':mime==='image/png'?'png':'webp');a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);$('#exportModal').style.display='none';toast('Image exported successfully')},mime,q)};
+$('#downloadBtn').onclick=()=>{let mime=$('#format').value,q=+$('#quality').value/100;try{const finalCanvas=compare?baseCanvas:renderFullResolution();finalCanvas.toBlob(blob=>{if(!blob)return toast('Export failed');let a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=sourceName+'-ClorS.'+(mime==='image/jpeg'?'jpg':mime==='image/png'?'png':'webp');a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);$('#exportModal').style.display='none';toast('Full-resolution image exported')},mime,q)}catch(err){console.error(err);toast('Export failed — image may be too large')}};
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}if((e.ctrlKey||e.metaKey)&&e.key==='y'){e.preventDefault();redo()}});
 
 $('#autoBtn').onclick=()=>{if(!original)return toast('Upload a photo first');snapshot();let d=baseCtx.getImageData(0,0,Math.min(baseCanvas.width,900),Math.min(baseCanvas.height,900)).data,sum=0,sq=0,n=0;for(let i=0;i<d.length;i+=16){let l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];sum+=l;sq+=l*l;n++}let mean=sum/n,sd=Math.sqrt(Math.max(0,sq/n-mean*mean));state.exposure=Math.max(-22,Math.min(22,(128-mean)*.25));state.contrast=Math.max(-5,Math.min(22,(58-sd)*.35));state.shadows=10;state.highlights=-8;state.vibrance=14;sync();render();toast('Auto Enhance applied — adjust to taste')};
