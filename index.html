@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d12">
+<title>ClorS Pro — The Color Studio</title>
+<style>
+:root{--bg:#0b0d12;--panel:#121620;--panel2:#171d29;--line:#252d3b;--text:#edf1f8;--muted:#8994a6;--accent:#8b7cff;--accent2:#57d6c2;--radius:14px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;color:inherit;border:1px solid var(--line);background:#1a2130;border-radius:9px;padding:9px 12px}button:hover{border-color:#6c65b8;background:#222a3a}button:disabled{opacity:.35;cursor:not-allowed}
+.top{height:64px;display:flex;align-items:center;gap:18px;padding:0 20px;border-bottom:1px solid var(--line);background:#0e1118;position:sticky;top:0;z-index:5}
+.logo{font-size:23px;font-weight:850;letter-spacing:-1.4px}.logo span{color:var(--accent)}.tag{font-size:10px;color:var(--accent2);border:1px solid #24554f;padding:3px 7px;border-radius:20px;letter-spacing:.7px}
+.topright{margin-left:auto;display:flex;gap:8px;align-items:center}.primary{background:var(--accent);border-color:var(--accent);color:white;font-weight:700}.primary:hover{background:#7668f1}.subtle{background:transparent}.app{display:grid;grid-template-columns:270px minmax(300px,1fr) 310px;min-height:calc(100vh - 64px)}
+.sidebar,.right{background:var(--panel);padding:16px;border-right:1px solid var(--line);overflow:auto}.right{border-right:0;border-left:1px solid var(--line)}
+.section-title{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:var(--muted);font-weight:800;margin:7px 0 13px}
+.upload{border:1px dashed #505a70;border-radius:13px;padding:22px 12px;text-align:center;background:#151b27;margin-bottom:20px}.upload strong{display:block;margin:8px 0 3px}.upload small{color:var(--muted)}
+.file-btn{display:inline-block;margin-top:12px;background:#242b3b;padding:8px 12px;border-radius:8px;cursor:pointer}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}.preset{padding:0;overflow:hidden;text-align:left;background:#171d29}.preset .swatch{height:43px;background:linear-gradient(120deg,#d5a77c,#344b62 60%,#111)}.preset b{display:block;font-size:11px;padding:7px 8px}.preset.active{outline:2px solid var(--accent)}
+.center{min-width:0;display:flex;flex-direction:column;padding:15px;gap:12px}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.toolbar .spacer{flex:1}.stage{flex:1;min-height:360px;display:grid;place-items:center;position:relative;border:1px solid var(--line);border-radius:15px;overflow:hidden;background-color:#0e121a;background-image:linear-gradient(45deg,#171d28 25%,transparent 25%),linear-gradient(-45deg,#171d28 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#171d28 75%),linear-gradient(-45deg,transparent 75%,#171d28 75%);background-size:22px 22px;background-position:0 0,0 11px,11px -11px,-11px 0}
+#canvas{max-width:100%;max-height:calc(100vh - 190px);object-fit:contain;display:none;box-shadow:0 14px 50px #0009}
+.empty{text-align:center;color:var(--muted);padding:30px}.empty .big{font-size:42px;margin-bottom:8px}.stage-label{position:absolute;bottom:10px;left:12px;color:#b9c2d1;background:#090c12c9;padding:5px 8px;border-radius:6px;font-size:11px}
+.bottom{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:11px}.bottom .spacer{flex:1}
+.group{border-bottom:1px solid var(--line);padding:0 0 14px;margin-bottom:14px}.group:last-child{border:0}.grouphead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:750}.grouphead small{color:var(--muted);font-weight:500}
+.control{margin:12px 0}.controltop{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px}.controltop label{color:#cbd3df}.value{color:var(--accent2);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:4px;cursor:pointer}
+select{width:100%;padding:9px;border-radius:8px;background:#1a2130;color:var(--text);border:1px solid var(--line)}
+.colorline{display:flex;gap:8px;align-items:center}.colorline input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line);background:#1a2130;border-radius:7px}
+.toggle{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.toggle input{accent-color:var(--accent)}
+.hist{width:100%;height:75px;background:#0c1018;border:1px solid var(--line);border-radius:8px}
+.modalback{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:9}.modal{width:min(440px,92vw);background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:20px}.modal h3{margin:0 0 8px}.modal p{color:var(--muted);font-size:13px}
+.grouphead{letter-spacing:.1px}.right{scrollbar-width:thin;scrollbar-color:#38445a transparent}.preset{transition:transform .18s,border-color .18s}.preset:hover{transform:translateY(-2px)}.control input[type=range]{accent-color:#9a88ff}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#252d3b;border:1px solid #49556a;border-radius:9px;padding:10px 15px;display:none;z-index:20}
+@media(max-width:1050px){.app{grid-template-columns:230px minmax(280px,1fr)}.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:0 18px}.right .section-title{grid-column:1/-1}}
+@media(max-width:680px){.top{padding:0 12px}.topright .optional{display:none}.app{display:flex;flex-direction:column}.sidebar{border-right:0;border-bottom:1px solid var(--line)}.presets{grid-template-columns:repeat(4,1fr)}.preset .swatch{height:28px}.preset b{font-size:9px;padding:5px}.center{padding:10px}.stage{min-height:300px}.right{display:block}.toolbar button{padding:8px}.toolbar .spacer{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">Clor<span>S</span></div><span class="tag">THE COLOR STUDIO · PRO</span>
+  <div class="topright">
+    <button id="undoBtn" class="subtle" disabled title="Undo">↶ Undo</button>
+    <button id="redoBtn" class="subtle" disabled title="Redo">↷ Redo</button>
+    <button id="resetBtn" class="subtle">Reset</button>
+    <button id="exportBtn" class="primary">Export Image ↗</button>
+  </div>
+</header>
+<main class="app">
+<aside class="sidebar">
+  <div class="section-title">Workspace</div>
+  <div class="upload" id="dropzone">
+    <div style="font-size:27px">▧</div><strong>Drop your photo here</strong><small>JPG, PNG, WEBP supported</small><br>
+    <label class="file-btn" for="fileInput">Choose Image</label><input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+  </div>
+  <div class="section-title">Looks / Presets</div>
+  <div class="presets" id="presets">
+    <button class="preset" data-preset="original"><div class="swatch" style="background:linear-gradient(120deg,#aaa,#555)"></div><b>Original</b></button>
+    <button class="preset" data-preset="cinematic"><div class="swatch" style="background:linear-gradient(120deg,#f0b47d,#234a59)"></div><b>Cinematic</b></button>
+    <button class="preset" data-preset="teal"><div class="swatch" style="background:linear-gradient(120deg,#f4a66b,#087e88)"></div><b>Teal & Orange</b></button>
+    <button class="preset" data-preset="moody"><div class="swatch" style="background:linear-gradient(120deg,#536c72,#182333)"></div><b>Moody</b></button>
+    <button class="preset" data-preset="vintage"><div class="swatch" style="background:linear-gradient(120deg,#d7b77d,#80644a)"></div><b>Vintage</b></button>
+    <button class="preset" data-preset="bw"><div class="swatch" style="background:linear-gradient(120deg,#eee,#111)"></div><b>Mono</b></button>
+    <button class="preset" data-preset="golden"><div class="swatch" style="background:linear-gradient(120deg,#ffd27c,#a34e24)"></div><b>Golden</b></button>
+    <button class="preset" data-preset="cool"><div class="swatch" style="background:linear-gradient(120deg,#c2d6e9,#354f78)"></div><b>Cool Blue</b></button>
+    <button class="preset" data-preset="clean"><div class="swatch" style="background:linear-gradient(120deg,#e7d6c0,#7e9caa)"></div><b>Clean Pro</b></button>
+    <button class="preset" data-preset="soft"><div class="swatch" style="background:linear-gradient(120deg,#eac6a7,#8c8178)"></div><b>Soft Film</b></button>
+    <button class="preset" data-preset="night"><div class="swatch" style="background:linear-gradient(120deg,#647da9,#1a203e)"></div><b>Night Pop</b></button>
+    <button class="preset" data-preset="punch"><div class="swatch" style="background:linear-gradient(120deg,#ffc56e,#d05c46)"></div><b>Vivid Punch</b></button>
+    <button class="preset" data-preset="forest"><div class="swatch" style="background:linear-gradient(120deg,#9ebd83,#244d4a)"></div><b>Forest</b></button>
+    <button class="preset" data-preset="portrait"><div class="swatch" style="background:linear-gradient(120deg,#e9bca7,#9d7d78)"></div><b>Portrait</b></button>
+  </div>
+  <div style="margin-top:20px" class="section-title">Quick actions</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <button id="flipBtn">⇄ Flip</button><button id="rotateBtn">↻ Rotate</button>
+    <button id="fitBtn">Fit image</button><button id="compareBtn">◐ Compare</button><button id="autoBtn">✦ Auto Enhance</button><button id="savePresetBtn">♡ Save Look</button>
+  </div>
+  <p style="font-size:11px;color:var(--muted);margin-top:16px">ClorS processes photos locally in your browser. Your image is not uploaded to a ClorS server.</p>
+</aside>
+<section class="center">
+  <div class="toolbar">
+    <span style="font-weight:750">Preview</span><span id="imageInfo" style="color:var(--muted);font-size:11px">No image loaded</span>
+    <span class="spacer"></span><button id="zoomOut">−</button><span id="zoomLabel" style="font-size:11px;color:var(--muted)">Fit</span><button id="zoomIn">+</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="canvas"></canvas>
+    <div class="empty" id="empty"><div class="big">✦</div><b>Your creative space is ready</b><div style="font-size:12px;margin-top:5px">Upload a photo to start grading</div></div>
+    <div class="stage-label" id="stageLabel" style="display:none">CLORS • LIVE PREVIEW</div>
+  </div>
+  <div class="bottom"><span id="status">Ready • Local processing</span><span class="spacer"></span><span>ClorS Studio v2.0 · Private by design</span></div>
+</section>
+<aside class="right">
+  <div class="section-title">Adjustments</div>
+  <div class="group">
+    <div class="grouphead">Light <small>Exposure & tone</small></div>
+    <div id="lightControls"></div>
+  </div>
+  <div class="group">
+    <div class="grouphead">Color <small>White balance</small></div>
+    <div id="colorControls"></div>
+  </div>
+  <div class="group">
+    <div class="grouphead">Color grading <small>Creative look</small></div>
+    <div id="gradeControls"></div>
+  </div>
+  <div class="group">
+    <div class="grouphead">Effects <small>Finish</small></div>
+    <div id="effectControls"></div>
+  </div>
+  <div class="group">
+    <div class="grouphead">Color wheels <small>3-way tint</small></div>
+    <div id="wheelControls"></div>
+  </div>
+  <div class="group">
+    <div class="grouphead">RGB channel mixer <small>Fine color balance</small></div>
+    <div id="rgbControls"></div>
+  </div>
+  <div class="group">
+    <div class="grouphead">HSL color mixer <small>Target individual colors</small></div>
+    <div id="hslControls"></div>
+  </div>
+  <div class="group">
+    <div class="grouphead">Tone curve <small>Contrast shaping</small></div>
+    <div id="curveControls"></div>
+  </div>
+  <div class="group">
+    <div class="grouphead">Detail & atmosphere <small>Fine finish</small></div>
+    <div id="detailControls"></div>
+  </div>
+  <div class="group">
+    <div class="grouphead">Histogram <small>Live preview</small></div>
+    <canvas id="histogram" class="hist" width="270" height="75"></canvas>
+  </div>
+</aside>
+</main>
+<div class="modalback" id="exportModal"><div class="modal">
+  <h3>Export your grade</h3><p>Your edited image will be rendered and downloaded directly from this browser.</p>
+  <label style="font-size:12px">Format</label><select id="format"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WEBP</option></select>
+  <div style="height:12px"></div><label style="font-size:12px">Quality <span id="qualityText">92%</span></label><input id="quality" type="range" min="50" max="100" value="92" style="width:100%">
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button id="cancelExport">Cancel</button><button id="downloadBtn" class="primary">Download</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s), canvas=$('#canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),hist=$('#histogram'),hctx=hist.getContext('2d');
+let original=null,sourceName='photo',baseCanvas=document.createElement('canvas'),baseCtx=baseCanvas.getContext('2d'),state={},undoStack=[],redoStack=[],busy=false,compare=false,flip=false,rotation=0,zoom=0;
+const defaults={exposure:0,brightness:0,contrast:0,highlights:0,shadows:0,whites:0,blacks:0,temperature:0,tint:0,saturation:0,vibrance:0,hue:0,fade:0,grain:0,vignette:0,sharpness:0,shadowHue:210,shadowSat:0,midHue:35,midSat:0,highHue:45,highSat:0,redBalance:0,greenBalance:0,blueBalance:0,clarity:0,dehaze:0,curveShadows:0,curveMid:0,curveHighlights:0,hueRed:0,satRed:0,lumRed:0,hueOrange:0,satOrange:0,lumOrange:0,hueYellow:0,satYellow:0,lumYellow:0,hueGreen:0,satGreen:0,lumGreen:0,hueAqua:0,satAqua:0,lumAqua:0,hueBlue:0,satBlue:0,lumBlue:0,huePurple:0,satPurple:0,lumPurple:0,hueMagenta:0,satMagenta:0,lumMagenta:0};
+state={...defaults};
+const configs={
+ light:[['exposure','Exposure',-100,100],['brightness','Brightness',-100,100],['contrast','Contrast',-100,100],['highlights','Highlights',-100,100],['shadows','Shadows',-100,100],['whites','Whites',-100,100],['blacks','Blacks',-100,100]],
+ color:[['temperature','Temperature',-100,100],['tint','Tint',-100,100],['saturation','Saturation',-100,100],['vibrance','Vibrance',-100,100],['hue','Hue',-180,180]],
+ grade:[['fade','Fade',0,100],['grain','Film grain',0,100]],
+ effects:[['vignette','Vignette',0,100],['sharpness','Sharpen',0,100]],
+ wheel:[['shadowHue','Shadows hue',0,360],['shadowSat','Shadows amount',0,100],['midHue','Midtones hue',0,360],['midSat','Midtones amount',0,100],['highHue','Highlights hue',0,360],['highSat','Highlights amount',0,100]],
+ rgb:[['redBalance','Red balance',-50,50],['greenBalance','Green balance',-50,50],['blueBalance','Blue balance',-50,50]],
+ curve:[['curveShadows','Shadow curve',-100,100],['curveMid','Midtone curve',-100,100],['curveHighlights','Highlight curve',-100,100]],
+ detail:[['clarity','Clarity',-100,100],['dehaze','Dehaze',-100,100]]
+};
+function makeControls(id,arr){const host=$('#'+id);arr.forEach(([key,label,min,max])=>{let d=document.createElement('div');d.className='control';d.innerHTML=`<div class="controltop"><label>${label}</label><span class="value" id="v-${key}">0</span></div><input type="range" min="${min}" max="${max}" value="${state[key]}" step="1" id="s-${key}">`;host.append(d);d.querySelector('input').addEventListener('pointerdown',snapshot);d.querySelector('input').addEventListener('change',()=>{state[key]=+d.querySelector('input').value;updateValue(key);render()});d.querySelector('input').addEventListener('input',()=>{state[key]=+d.querySelector('input').value;updateValue(key);render()})})}
+makeControls('lightControls',configs.light);makeControls('colorControls',configs.color);makeControls('gradeControls',configs.grade);makeControls('effectControls',configs.effects);makeControls('wheelControls',configs.wheel);makeControls('rgbControls',configs.rgb);makeControls('curveControls',configs.curve);makeControls('detailControls',configs.detail);
+const hslColors=[['Red',0],['Orange',28],['Yellow',55],['Green',120],['Aqua',180],['Blue',220],['Purple',275],['Magenta',320]];
+const hslHost=$('#hslControls');
+hslColors.forEach(([name,center])=>{let box=document.createElement('div');box.style.cssText='padding:7px 0;border-bottom:1px solid #202938';box.innerHTML=`<div style="font-size:11px;font-weight:700;margin-bottom:4px;color:${['#ff657d','#ffa35e','#ead15b','#6ad69b','#5bd9d1','#6d9fff','#a58aff','#e77ac0'][hslColors.findIndex(x=>x[0]===name)]}">${name}</div>`;[['Hue',`hue${name}`],['Sat',`sat${name}`],['Lum',`lum${name}`]].forEach(([label,key])=>{let wrap=document.createElement('div');wrap.className='control';wrap.innerHTML=`<div class="controltop"><label>${label}</label><span class="value" id="v-${key}">0</span></div><input type="range" min="-100" max="100" value="0" id="s-${key}">`;let input=wrap.querySelector('input');input.addEventListener('pointerdown',snapshot);input.addEventListener('input',()=>{state[key]=+input.value;updateValue(key);render()});box.append(wrap)});hslHost.append(box)});
+
+function updateValue(k){$('#v-'+k).textContent=Math.round(state[k])}
+function sync(){Object.keys(state).forEach(k=>{let el=$('#s-'+k);if(el)el.value=state[k];updateValue(k)});$('#undoBtn').disabled=!undoStack.length;$('#redoBtn').disabled=!redoStack.length}
+function snapshot(){undoStack.push({...state});if(undoStack.length>40)undoStack.shift();redoStack=[];sync()}
+function undo(){if(!undoStack.length)return;redoStack.push({...state});state=undoStack.pop();sync();render()}
+function redo(){if(!redoStack.length)return;undoStack.push({...state});state=redoStack.pop();sync();render()}
+function toast(t){let e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)}
+function loadFile(file){if(!file||!file.type.startsWith('image/'))return toast('Please choose a valid image');let img=new Image();img.onload=()=>{original=img;sourceName=(file.name||'photo').replace(/\.[^.]+$/,'');baseCanvas.width=img.naturalWidth;baseCanvas.height=img.naturalHeight;baseCtx.clearRect(0,0,baseCanvas.width,baseCanvas.height);baseCtx.drawImage(img,0,0);canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;state={...defaults};undoStack=[];redoStack=[];flip=false;rotation=0;compare=false;$('#empty').style.display='none';canvas.style.display='block';$('#stageLabel').style.display='block';$('#imageInfo').textContent=`${img.naturalWidth} × ${img.naturalHeight}`;$('#status').textContent='Image loaded • Processing locally';sync();render();};img.onerror=()=>toast('Could not open this image');img.src=URL.createObjectURL(file)}
+$('#fileInput').addEventListener('change',e=>loadFile(e.target.files[0]));
+const dz=$('#dropzone');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.style.borderColor='var(--accent)'}));['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.style.borderColor=''}));dz.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+function clamp(x){return Math.max(0,Math.min(255,x))}
+function rgbToHsl(r,g,b){r/=255;g/=255;b/=255;let max=Math.max(r,g,b),min=Math.min(r,g,b),h=0,s=0,l=(max+min)/2;if(max!==min){let d=max-min;s=l>.5?d/(2-max-min):d/(max+min);switch(max){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;case b:h=(r-g)/d+4}h*=60}return[h,s,l]}
+function hslToRgb(h,s,l){h=((h%360)+360)%360/360;let r,g,b;if(!s)r=g=b=l;else{const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;const f=t=>{if(t<0)t++;if(t>1)t--;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p};r=f(h+1/3);g=f(h);b=f(h-1/3)}return[r*255,g*255,b*255]}
+function gradePixel(r,g,b,x,y,w,h){
+ let s=state;
+ let exp=Math.pow(2,s.exposure/50);r*=exp;g*=exp;b*=exp;
+ let temp=s.temperature/100,tint=s.tint/100;r+=temp*28+tint*7;g+=-tint*12;b+=-temp*28+tint*7;
+ let lum=.2126*r+.7152*g+.0722*b;
+ let sh=Math.max(0,(128-lum)/128),hi=Math.max(0,(lum-127)/128);
+ let mid=1-Math.abs(lum-128)/128;
+ let tone=s.shadows/100*sh*45+s.highlights/100*hi*45+s.whites/100*hi*30+s.blacks/100*sh*30;
+ r+=tone;g+=tone;b+=tone;
+ r=(r-128)*(1+s.contrast/100)+128+s.brightness*1.25;
+ g=(g-128)*(1+s.contrast/100)+128+s.brightness*1.25;
+ b=(b-128)*(1+s.contrast/100)+128+s.brightness*1.25;
+ let hsl=rgbToHsl(clamp(r),clamp(g),clamp(b));hsl[0]+=s.hue;hsl[1]*=Math.max(0,1+s.saturation/100);hsl[1]=Math.min(1,hsl[1]+(1-hsl[1])*Math.max(0,s.vibrance/100)*(1-hsl[1]));let rgb=hslToRgb(...hsl);[r,g,b]=rgb;
+ // Three-way color tint, weighted by luminance
+ lum=.2126*r+.7152*g+.0722*b;sh=Math.max(0,(128-lum)/128);hi=Math.max(0,(lum-127)/128);mid=Math.max(0,1-sh-hi);
+ const add=(hue,amount,weight)=>{let c=hslToRgb(hue,1,.5),a=amount/100*weight*34;r+=c[0]/255*a;g+=c[1]/255*a;b+=c[2]/255*a};
+ add(s.shadowHue,s.shadowSat,sh);add(s.midHue,s.midSat,mid);add(s.highHue,s.highSat,hi);
+ // RGB channel balance and tonal curve shaping
+ r+=s.redBalance*.55;g+=s.greenBalance*.55;b+=s.blueBalance*.55;
+ lum=.2126*r+.7152*g+.0722*b;let n=lum/255;
+ let curveAdj=(s.curveShadows/100)*(1-n)*(1-n)*28+(s.curveMid/100)*(1-Math.abs(n-.5)*2)*22+(s.curveHighlights/100)*n*n*28;
+ r+=curveAdj;g+=curveAdj;b+=curveAdj;
+ // HSL selective color mixer: smooth hue-range weighting
+ let hh=rgbToHsl(clamp(r),clamp(g),clamp(b));
+ const ranges=[['Red',0],['Orange',28],['Yellow',55],['Green',120],['Aqua',180],['Blue',220],['Purple',275],['Magenta',320]];
+ for(const [name,center] of ranges){let dist=Math.abs(((hh[0]-center+540)%360)-180);if(name==='Red')dist=Math.min(dist,Math.abs(((hh[0]-360+540)%360)-180));let weight=Math.max(0,1-dist/48);if(weight>0){hh[0]+=s['hue'+name]*weight*.65;hh[1]=Math.max(0,Math.min(1,hh[1]*(1+s['sat'+name]/100*weight)));hh[2]=Math.max(0,Math.min(1,hh[2]+s['lum'+name]/100*.22*weight))}}
+ [r,g,b]=hslToRgb(...hh);
+ // Clarity and dehaze are local-contrast approximations
+ let avg=(r+g+b)/3,clar=s.clarity/100*.18,deh=s.dehaze/100*.12;
+ r=(r-avg)*(1+clar+deh)+avg;g=(g-avg)*(1+clar+deh)+avg;b=(b-avg)*(1+clar+deh)+avg;
+ let f=s.fade/100;r=r*(1-f)+f*35;g=g*(1-f)+f*32;b=b*(1-f)+f*28;
+ return [clamp(r),clamp(g),clamp(b)]
+}
+function render(){if(!original||busy)return;busy=true;requestAnimationFrame(()=>{try{
+ let w=baseCanvas.width,h=baseCanvas.height;canvas.width=w;canvas.height=h;
+ let src=baseCtx.getImageData(0,0,w,h),out=ctx.createImageData(w,h),d=src.data,o=out.data;
+ let sampleStep=Math.max(1,Math.floor(Math.sqrt(w*h/1800000)));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=(y*w+x)*4,[r,g,b]=gradePixel(d[i],d[i+1],d[i+2],x,y,w,h);o[i]=r;o[i+1]=g;o[i+2]=b;o[i+3]=d[i+3]}
+ // Vignette and subtle grain
+ if(state.vignette||state.grain){let v=state.vignette/100,grain=state.grain/100;for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=(y*w+x)*4,nx=(x-w/2)/(w/2),ny=(y-h/2)/(h/2),dist=nx*nx+ny*ny,fac=1-v*Math.max(0,dist-.12)*.72,noise=(Math.random()-.5)*grain*38;o[i]=clamp(o[i]*fac+noise);o[i+1]=clamp(o[i+1]*fac+noise);o[i+2]=clamp(o[i+2]*fac+noise)}}
+ ctx.putImageData(out,0,0);
+ if(state.sharpness>0)applySharpen(state.sharpness/100);
+ if(compare){ctx.clearRect(0,0,w,h);ctx.drawImage(baseCanvas,0,0);$('#stageLabel').textContent='BEFORE • ORIGINAL'}else $('#stageLabel').textContent='CLORS • LIVE PREVIEW';
+ drawHistogram(out);$('#status').textContent=`Rendered ${w} × ${h} • Local processing`;
+ }catch(err){console.error(err);toast('This image is too large for available memory')}finally{busy=false}})}
+function applySharpen(amount){let w=canvas.width,h=canvas.height;if(w*h>3500000)return;let im=ctx.getImageData(0,0,w,h),d=im.data,copy=new Uint8ClampedArray(d);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){let i=(y*w+x)*4;for(let c=0;c<3;c++){let v=copy[i+c]* (1+amount*1.4)-(copy[i-4+c]+copy[i+4+c]+copy[i-w*4+c]+copy[i+w*4+c])*amount*.35;d[i+c]=clamp(v)}}ctx.putImageData(im,0,0)}
+function drawHistogram(im){let bins=[new Array(256).fill(0),new Array(256).fill(0),new Array(256).fill(0)];let d=im.data;for(let i=0;i<d.length;i+=16){bins[0][d[i]]++;bins[1][d[i+1]]++;bins[2][d[i+2]]++}let max=Math.max(...bins.flat(),1);hctx.clearRect(0,0,270,75);[['#ff6d78',0],['#68db9c',1],['#6b9cff',2]].forEach(([color,k])=>{hctx.beginPath();hctx.strokeStyle=color;hctx.globalAlpha=.75;for(let x=0;x<256;x++){let y=74-bins[k][x]/max*68;x===0?hctx.moveTo(x, y):hctx.lineTo(x,y)}hctx.stroke()});hctx.globalAlpha=1}
+const presets={
+ original:{...defaults},cinematic:{...defaults,contrast:18,saturation:-8,temperature:8,shadows:18,highlights:-18,fade:7,shadowHue:195,shadowSat:12,highHue:35,highSat:12},
+ teal:{...defaults,contrast:15,saturation:10,temperature:9,shadowHue:185,shadowSat:30,highHue:28,highSat:32,highlights:8},
+ moody:{...defaults,exposure:-8,contrast:22,saturation:-22,shadows:-12,blacks:-18,vignette:28,fade:5,temperature:-7},
+ vintage:{...defaults,contrast:-8,saturation:-18,temperature:18,fade:25,grain:18,shadowHue:32,shadowSat:12,highHue:42,highSat:18},
+ bw:{...defaults,saturation:-100,contrast:18,highlights:-8,shadows:8},
+ golden:{...defaults,temperature:28,saturation:12,contrast:8,highHue:38,highSat:25,shadows:8},
+ cool:{...defaults,temperature:-28,tint:4,saturation:-5,shadowHue:215,shadowSat:15,contrast:12},
+ clean:{...defaults,contrast:8,saturation:5,clarity:10,shadows:8},
+ soft:{...defaults,contrast:-12,saturation:-8,temperature:8,highlights:-12,shadows:15,fade:9},
+ night:{...defaults,exposure:-12,contrast:25,saturation:15,blueBalance:8,shadowHue:235,shadowSat:18,vignette:22},
+ punch:{...defaults,contrast:24,saturation:18,vibrance:24,clarity:22,dehaze:12},
+ forest:{...defaults,greenBalance:8,temperature:-5,saturation:12,shadowHue:145,shadowSat:12,contrast:12},
+ portrait:{...defaults,temperature:10,contrast:-5,highlights:-12,shadows:14,saturation:-5,redBalance:3,clarity:-8}
+};
+$('#presets').addEventListener('click',e=>{let b=e.target.closest('[data-preset]');if(!b)return;snapshot();state={...presets[b.dataset.preset]};sync();document.querySelectorAll('.preset').forEach(x=>x.classList.toggle('active',x===b));render()});
+$('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;
+$('#resetBtn').onclick=()=>{if(!original)return;snapshot();state={...defaults};sync();document.querySelectorAll('.preset').forEach(x=>x.classList.remove('active'));render();toast('Adjustments reset')};
+$('#compareBtn').onclick=()=>{compare=!compare;$('#compareBtn').textContent=compare?'◐ Show edited':'◐ Compare';render()};
+$('#flipBtn').onclick=()=>{if(!original)return;flip=!flip;baseCtx.save();baseCtx.clearRect(0,0,baseCanvas.width,baseCanvas.height);baseCtx.translate(baseCanvas.width,0);baseCtx.scale(-1,1);baseCtx.drawImage(original,0,0);baseCtx.restore();render()};
+$('#rotateBtn').onclick=()=>{if(!original)return;let t=document.createElement('canvas'),c=t.getContext('2d');t.width=baseCanvas.height;t.height=baseCanvas.width;c.translate(t.width/2,t.height/2);c.rotate(Math.PI/2);c.drawImage(baseCanvas,-baseCanvas.width/2,-baseCanvas.height/2);baseCanvas=t;baseCtx=baseCanvas.getContext('2d');canvas.width=t.width;canvas.height=t.height;render()};
+$('#fitBtn').onclick=()=>{canvas.style.width='';canvas.style.height='';$('#zoomLabel').textContent='Fit'};
+function zoomBy(v){if(!original)return;zoom=Math.max(.2,Math.min(3,(zoom||1)+v));canvas.style.maxWidth='none';canvas.style.maxHeight='none';canvas.style.width=(canvas.width*zoom)+'px';$('#zoomLabel').textContent=Math.round(zoom*100)+'%'}
+$('#zoomIn').onclick=()=>zoomBy(.1);$('#zoomOut').onclick=()=>zoomBy(-.1);
+$('#exportBtn').onclick=()=>{if(!original)return toast('Upload a photo first');$('#exportModal').style.display='grid'};
+$('#cancelExport').onclick=()=>$('#exportModal').style.display='none';
+$('#quality').oninput=e=>$('#qualityText').textContent=e.target.value+'%';
+$('#downloadBtn').onclick=()=>{let mime=$('#format').value,q=+$('#quality').value/100;canvas.toBlob(blob=>{if(!blob)return toast('Export failed');let a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=sourceName+'-ClorS.'+(mime==='image/jpeg'?'jpg':mime==='image/png'?'png':'webp');a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);$('#exportModal').style.display='none';toast('Image exported successfully')},mime,q)};
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}if((e.ctrlKey||e.metaKey)&&e.key==='y'){e.preventDefault();redo()}});
+
+$('#autoBtn').onclick=()=>{if(!original)return toast('Upload a photo first');snapshot();let d=baseCtx.getImageData(0,0,Math.min(baseCanvas.width,900),Math.min(baseCanvas.height,900)).data,sum=0,sq=0,n=0;for(let i=0;i<d.length;i+=16){let l=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];sum+=l;sq+=l*l;n++}let mean=sum/n,sd=Math.sqrt(Math.max(0,sq/n-mean*mean));state.exposure=Math.max(-22,Math.min(22,(128-mean)*.25));state.contrast=Math.max(-5,Math.min(22,(58-sd)*.35));state.shadows=10;state.highlights=-8;state.vibrance=14;sync();render();toast('Auto Enhance applied — adjust to taste')};
+$('#savePresetBtn').onclick=()=>{if(!original)return toast('Upload a photo first');let name=prompt('Name your custom look:','My ClorS Look');if(!name)return;try{let saved=JSON.parse(localStorage.getItem('clors-custom-looks')||'[]');saved.push({name:name.slice(0,28),state:{...state}});localStorage.setItem('clors-custom-looks',JSON.stringify(saved));toast('Custom look saved in this browser')}catch(e){toast('Browser storage is full')}};
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}else if(e.key.toLowerCase()==='b'&&!e.ctrlKey&&original){compare=!compare;render()}else if(e.key.toLowerCase()==='o'&&!e.ctrlKey){$('#fileInput').click()}});
+
+sync();
+})();
+</script>
+</body></html>
