@@ -32,11 +32,25 @@ select{width:100%;padding:9px;border-radius:8px;background:#1a2130;color:var(--t
 .grouphead{letter-spacing:.1px}.right{scrollbar-width:thin;scrollbar-color:#38445a transparent}.preset{transition:transform .18s,border-color .18s}.preset:hover{transform:translateY(-2px)}.control input[type=range]{accent-color:#9a88ff}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#252d3b;border:1px solid #49556a;border-radius:9px;padding:10px 15px;display:none;z-index:20}
 @media(max-width:1050px){.app{grid-template-columns:230px minmax(280px,1fr)}.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:0 18px}.right .section-title{grid-column:1/-1}}
 @media(max-width:680px){.top{padding:0 12px}.topright .optional{display:none}.app{display:flex;flex-direction:column}.sidebar{border-right:0;border-bottom:1px solid var(--line)}.presets{grid-template-columns:repeat(4,1fr)}.preset .swatch{height:28px}.preset b{font-size:9px;padding:5px}.center{padding:10px}.stage{min-height:300px}.right{display:block}.toolbar button{padding:8px}.toolbar .spacer{display:none}}
+
+/* ClorS full-window studio refresh */
+html,body{height:100%;overflow:hidden}.top{height:62px;position:relative;gap:14px;padding:0 16px}.main-nav{display:flex;align-items:center;gap:5px;margin-left:24px}.main-link{background:transparent;border:1px solid transparent;color:#aeb8c8;padding:8px 13px;border-radius:9px;transition:all .22s ease}.main-link:hover,.main-link.active{color:#fff;background:linear-gradient(120deg,#292342,#172b35);border-color:#51477d;box-shadow:0 0 18px #8b7cff20}.main-link.active:after{content:"";display:block;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));margin:5px 2px -5px;border-radius:3px;animation:navGlow .35s ease}
+@keyframes navGlow{from{transform:scaleX(.15);opacity:.2}to{transform:scaleX(1);opacity:1}}
+.app{height:calc(100dvh - 62px);min-height:0;grid-template-columns:252px minmax(300px,1fr) 340px;overflow:hidden}.sidebar,.right{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px}.center{min-height:0;overflow:hidden;padding:12px}.presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.preset .swatch{height:30px}.preset b{font-size:10px;padding:5px 6px}.upload{padding:13px 9px;margin-bottom:12px}.sidebar .section-title{margin:6px 0 9px}.sidebar p{margin-bottom:4px}.stage{min-height:0;height:100%;flex:1}.right{display:flex;flex-direction:column}.studio-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 12px}.studio-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:5px 2px;background:#171d29;border:1px solid #273144;border-radius:9px;color:#9eabc0;font-size:15px;transition:transform .2s,border-color .2s,background .2s,color .2s}.studio-tab span{font-size:9px;font-weight:700;letter-spacing:.15px}.studio-tab:hover{transform:translateY(-2px);border-color:#7569c5;color:#fff}.studio-tab.active{color:#fff;border-color:#8275ed;background:linear-gradient(145deg,#30294f,#17313a);box-shadow:0 5px 18px #8b7cff18}.group{display:none;border:1px solid #283244;border-radius:12px;padding:12px;margin:0;animation:panelIn .22s ease}.group.active-panel{display:block}.grouphead{margin-bottom:9px}.control{margin:10px 0}.controltop{margin-bottom:4px}.right>.section-title{margin:2px 0 10px}@keyframes panelIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:1100px){.app{grid-template-columns:220px minmax(260px,1fr) 300px}.main-nav{margin-left:5px}.main-link{padding:7px 8px}}
+@media(max-width:760px){html,body{height:auto;min-height:100%;overflow:auto}.top{height:auto;min-height:58px;flex-wrap:wrap;padding:8px 10px}.main-nav{order:3;width:100%;margin:0;overflow-x:auto}.topright{gap:4px}.topright button{padding:7px}.app{height:auto;min-height:calc(100dvh - 58px);display:flex;flex-direction:column;overflow:visible}.sidebar{overflow:visible}.presets{grid-template-columns:repeat(4,minmax(0,1fr))}.center{min-height:58vh;overflow:visible}.stage{min-height:42vh}.right{overflow:visible}.studio-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
 <header class="top">
   <div class="logo">Clor<span>S</span></div><span class="tag">THE COLOR STUDIO · PRO</span>
+  <nav class="main-nav" aria-label="Main menu">
+    <button class="main-link active" data-main="studio">Studio</button>
+    <button class="main-link" data-main="looks">Looks</button>
+    <button class="main-link" data-main="tools">Tools</button>
+    <button class="main-link" data-main="export">Export</button>
+  </nav>
   <div class="topright">
     <button id="undoBtn" class="subtle" disabled title="Undo">↶ Undo</button>
     <button id="redoBtn" class="subtle" disabled title="Redo">↷ Redo</button>
@@ -89,43 +103,55 @@ select{width:100%;padding:9px;border-radius:8px;background:#1a2130;color:var(--t
 </section>
 <aside class="right">
   <div class="section-title">Adjustments</div>
-  <div class="group">
+  <nav class="studio-tabs" aria-label="Editing sections">
+    <button class="studio-tab active" data-show="light">☼<span>Light</span></button>
+    <button class="studio-tab" data-show="color">◉<span>Color</span></button>
+    <button class="studio-tab" data-show="grade">◌<span>Grade</span></button>
+    <button class="studio-tab" data-show="effects">✧<span>Effects</span></button>
+    <button class="studio-tab" data-show="wheels">◍<span>Wheels</span></button>
+    <button class="studio-tab" data-show="rgb">RGB<span>Mixer</span></button>
+    <button class="studio-tab" data-show="hsl">HSL<span>Mixer</span></button>
+    <button class="studio-tab" data-show="curve">⌁<span>Curve</span></button>
+    <button class="studio-tab" data-show="detail">✦<span>Detail</span></button>
+    <button class="studio-tab" data-show="histogram">▥<span>Scope</span></button>
+  </nav>
+  <div class="group" data-panel="light">
     <div class="grouphead">Light <small>Exposure & tone</small></div>
     <div id="lightControls"></div>
   </div>
-  <div class="group">
+  <div class="group" data-panel="color">
     <div class="grouphead">Color <small>White balance</small></div>
     <div id="colorControls"></div>
   </div>
-  <div class="group">
+  <div class="group" data-panel="grade">
     <div class="grouphead">Color grading <small>Creative look</small></div>
     <div id="gradeControls"></div>
   </div>
-  <div class="group">
+  <div class="group" data-panel="effects">
     <div class="grouphead">Effects <small>Finish</small></div>
     <div id="effectControls"></div>
   </div>
-  <div class="group">
+  <div class="group" data-panel="wheels">
     <div class="grouphead">Color wheels <small>3-way tint</small></div>
     <div id="wheelControls"></div>
   </div>
-  <div class="group">
+  <div class="group" data-panel="rgb">
     <div class="grouphead">RGB channel mixer <small>Fine color balance</small></div>
     <div id="rgbControls"></div>
   </div>
-  <div class="group">
+  <div class="group" data-panel="hsl">
     <div class="grouphead">HSL color mixer <small>Target individual colors</small></div>
     <div id="hslControls"></div>
   </div>
-  <div class="group">
+  <div class="group" data-panel="curve">
     <div class="grouphead">Tone curve <small>Contrast shaping</small></div>
     <div id="curveControls"></div>
   </div>
-  <div class="group">
+  <div class="group" data-panel="detail">
     <div class="grouphead">Detail & atmosphere <small>Fine finish</small></div>
     <div id="detailControls"></div>
   </div>
-  <div class="group">
+  <div class="group" data-panel="histogram">
     <div class="grouphead">Histogram <small>Live preview</small></div>
     <canvas id="histogram" class="hist" width="270" height="75"></canvas>
   </div>
@@ -235,6 +261,9 @@ const presets={
  portrait:{...defaults,temperature:10,contrast:-5,highlights:-12,shadows:14,saturation:-5,redBalance:3,clarity:-8}
 };
 $('#presets').addEventListener('click',e=>{let b=e.target.closest('[data-preset]');if(!b)return;snapshot();state={...presets[b.dataset.preset]};sync();document.querySelectorAll('.preset').forEach(x=>x.classList.toggle('active',x===b));render()});
+document.querySelectorAll('.studio-tab').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.show;document.querySelectorAll('.studio-tab').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.group[data-panel]').forEach(panel=>panel.classList.toggle('active-panel',panel.dataset.panel===key));}));
+document.querySelectorAll('.main-link').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.main-link').forEach(x=>x.classList.toggle('active',x===btn));const target=btn.dataset.main;if(target==='export')$('#exportBtn').click();else if(target==='looks')document.querySelector('.sidebar').scrollTo({top:document.querySelector('#presets').offsetTop-70,behavior:'smooth'});else if(target==='tools')document.querySelector('.sidebar').scrollTo({top:document.querySelector('#flipBtn').offsetTop-70,behavior:'smooth'});else document.querySelector('.center').scrollIntoView({behavior:'smooth',block:'nearest'});}));
+document.querySelector('.group[data-panel="light"]')?.classList.add('active-panel');
 $('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;
 $('#resetBtn').onclick=()=>{if(!original)return;snapshot();state={...defaults};sync();document.querySelectorAll('.preset').forEach(x=>x.classList.remove('active'));render();toast('Adjustments reset')};
 $('#compareBtn').onclick=()=>{compare=!compare;$('#compareBtn').textContent=compare?'◐ Show edited':'◐ Compare';render()};
